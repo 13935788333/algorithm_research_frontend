@@ -1,68 +1,90 @@
-# 算法研究平台
+# 第21组：Prosody Is Not Identity: A Speaker Anonymization Approach Using Prosody Cloning
 
-用于展示与体验内容水印、主动防御方法的统一前端。用户可以查看方法样例，上传图像、音频或视频，填写方法参数，预览并下载处理结果。算法贡献者通过方法配置和 HTTP 接口接入自己的算法。
+## 1. 小组与项目
 
-**小组提交流程：Fork 本仓库 → 在本组仓库完成接入并重写根目录 README → 发起 PR。** PR 标题格式为 `第XX组-选题名称`，XX 填写本组实际组号，选题填写本组实际选题。提交后保持打开，用于集中查看与反馈，默认不合并。详见[算法提交指南](docs/算法提交指南.md)与[小组 README 模板](docs/小组README模板.md)。
-
-## 文档导航
-
-| 你要做什么 | 阅读文档 |
+| 信息 | 本组填写 |
 | --- | --- |
-| 选择方法、上传素材、获取结果 | [使用说明](docs/使用说明.md) |
-| 定义素材、参数、样例与算法接口 | [算法接入规范](docs/算法接入规范.md) |
-| Fork 仓库、编写小组 README、提交 PR | [算法提交指南](docs/算法提交指南.md) |
-| 准备本组成果说明与附加文档入口 | [小组 README 模板](docs/小组README模板.md) |
-| 检查方法是否已具备使用条件 | [接入自查清单](docs/接入自查清单.md) |
+| 组号 | 第 21 组 |
+| 选题名称 | Prosody Is Not Identity: A Speaker Anonymization Approach Using Prosody Cloning |
+| 成员 | 刘思涵（GitHub：13935788333） |
+| 方法 ID | `group_21_speaker_anon` |
+| 本组仓库与提交分支 | https://github.com/13935788333/algorithm_research_frontend/tree/group_21_submission |
 
-## 本地运行
+本组复现并工程化 Meyer 等人提出的「韵律克隆」说话人匿名化方法：在保留语音内容的前提下弱化说话人身份特征，用于语音隐私保护的主动防御。适用于单声道语音素材，目标是在可懂度基本不变的情况下降低说话人可识别性（提升原声→匿名的 EER）。
 
-准备 Node.js 22 或更新的 LTS 版本和 Git：
+## 2. 论文与代码来源
+
+- 论文：Meyer, S. 等. *Prosody Is Not Identity: A Speaker Anonymization Approach Using Prosody Cloning.* ICASSP 2023.
+- baseline / 开源项目：`speaker-anonymization`（prosody_cloning 版）公开实现，包含 Voice-Privacy-Challenge-2020 相关代码。
+- 本组算法代码与复现工程：https://github.com/13935788333/prosody-cloning-repro
+- 第三方许可证与引用：保留上游仓库原有许可证与引用说明；本组仅用于课程复现与平台接入。
+
+## 3. 本组实现内容
+
+| 功能 | 完成状态 | 实现位置与验证方式 |
+| --- | --- | --- |
+| 复现韵律克隆匿名化全流程（ASR→音素级韵律归一化→说话人嵌入→GAN 匿名嵌入→韵律随机偏移→TTS 重合成） | 已完成 | 源码仓库 `code/` |
+| 修复 GAN 输出未反归一化导致的失真 bug（`x = generated × std + mean`） | 已完成 | 源码仓库 `code/patches/fix_denormalization.patch` |
+| 五档韵律偏移对比实验（off / none / 95,105 / 90,110 / 80,120） | 已完成 | 源码仓库 `results/csv`、`results/figures` |
+| ASV / ASR 评测（EER、PER、WER、F0 相关、cosine 距离） | 已完成 | 源码仓库 `results/csv/*_summary.csv` |
+| Gradio 演示服务部署 | 已完成 | 线上服务 http://1.92.108.183:7860 |
+| 平台 `/process` HTTP 接口适配 | 部分完成 | 见第 6、8 节接口说明 |
+
+## 4. 输入、输出与参数
+
+| 输入字段 | 素材类型与格式 | 必填 | 限制与说明 |
+| --- | --- | --- | --- |
+| `audio` | 音频（wav / flac / mp3 等） | 是 | 单声道优先，≤50 MB |
+
+| 参数字段 | 类型 | 默认值与范围 | 作用 |
+| --- | --- | --- | --- |
+| `offset_low` | integer | 默认 80，范围 50–100 | 韵律随机偏移区间下限 |
+| `offset_high` | integer | 默认 120，范围 100–150 | 韵律随机偏移区间上限（须 ≥ 下限） |
+| `seed` | integer | 默认 42，可选 | 随机种子，便于复现 |
+
+| 输出 | 文件类型 | 含义 |
+| --- | --- | --- |
+| 匿名化语音 | WAV | 经韵律偏移与重合成后的匿名语音 |
+
+## 5. 环境与安装
+
+- 操作系统：Linux（Ubuntu 20.04+）/Windows；Python 3.10。
+- 依赖：torch 2.4.0+cu124；ESPnet2（Branchformer ASR，音素级）；SpeechBrain（ECAPA-TDNN，ASV）；FastSpeech2 + HiFiGAN。
+- 计算：建议 NVIDIA V100/A100 及以上；CPU 亦可运行但较慢。
+- 依赖文件与安装脚本见源码仓库的 `reproduce/` 与 `code/` 目录。
+
+安装示例（详见源码仓库）：
 
 ```bash
-git clone https://github.com/lym-lab/algorithm_research_frontend.git
-cd algorithm_research_frontend
-npm install
-npm run dev
+conda create -n anon python=3.10 -y
+conda activate anon
+pip install torch==2.4.0 --index-url https://download.pytorch.org/whl/cu124
+# 其余依赖与模型权重见源码仓库说明
 ```
 
-在浏览器打开终端打印的地址。构建与预览命令：
+## 6. 启动与运行
 
-```bash
-npm run build
-npm run preview
-```
+1. 算法服务：线上 Gradio 服务 `http://1.92.108.183:7860`（HTTP）。平台按 `POST multipart/form-data` 调用，字段包含素材文件（`audio`）、`method_id` 与 `parameters`（JSON 字符串），期望返回 `artifacts` JSON。服务端需暴露 `/process` 路由完成该契约。
+2. 前端：克隆本组 Fork 后执行 `npm install && npm run dev`，在「方法集合」中找到「说话人匿名化（韵律克隆）」。
+3. 第一次运行：使用样例 `1089_original.flac`，参数 `offset_low=80, offset_high=120`。
+4. 结果：匿名化 WAV 可在页面预览与下载。
 
-`npm test` 运行接口契约与处理逻辑测试，`npm run samples` 重新生成内置样例素材。
+算法配置文件：[`public/methods/group_21_speaker_anon.json`](public/methods/group_21_speaker_anon.json)
 
-## 使用流程
+## 7. 样例与实际结果
 
-1. 在“方法集合”搜索或筛选方法。
-2. 查看方法详情中的输入、输出样例和效果说明。
-3. 选择素材，填写该方法的参数，点击“开始处理”。
-4. 预览结果，下载结果文件及本次参数记录。
+| 样例 | 输入链接 | 输出链接 | 参数 | 观察重点 |
+| --- | --- | --- | --- | --- |
+| 1089 说话人匿名化 | [1089_original.flac](public/samples/group_21_speaker_anon/1089_original.flac) | [1089_anon_80-120.wav](public/samples/group_21_speaker_anon/1089_anon_80-120.wav) | offset 80/120 | 说话人身份被弱化，语音内容基本可懂 |
 
-平台附带图像可见文字水印和音频可听周期标记两个浏览器基础样例，用于体验上传、参数设置与结果下载。论文方法的功能和效果由各方法说明及其算法接口决定。
+## 8. 验证与已知限制
 
-## 接入方法
+- 实际执行过的测试：五档偏移下，原声→匿名的 EER 约 36.7%–43.3%，PER≈3%，Whisper WER≈0%，F0 Pearson 相关 0.83→0.71，cosine 距离≈1.47。
+- 接口状态：线上为 Gradio（HTTP），`/process` 契约接口待线上验证；公网 HTTPS 页面调用 HTTP 接口存在混合内容限制，需 HTTPS 反向代理。
+- 已知限制：极端偏移下自然度下降；当前接口为同步返回，暂不支持异步任务轮询。
+- 取消请求行为：前端中断后，服务端任务处理与文件清理由算法服务侧实现。
 
-每个方法使用一份 JSON 配置定义输入、参数、样例和 HTTP 接口。前端根据配置生成页面与表单，支持多素材输入和多个结果文件。CPU / GPU 算法均可通过相同接口接入，算法运行环境由各自服务管理。
+## 9. 附加文档
 
-在“接入算法”页面填写或导入配置，可先登记到当前浏览器测试。每组在自己的 Fork 中添加方法配置、目录索引和样例，并通过 PR 提交成果。根目录 `README.md` 必须介绍本组实际完成的工作，不能直接沿用平台或 baseline 的介绍。
-
-提交 PR 后，方法可在本组 Fork 中运行，公共仓库通过 PR 集中查看成果。正式加入公共平台目录时，由维护者另外整理已确认的方法配置与样例，保留平台的根目录 README。
-
-## 目录
-
-```text
-public/methods/      方法配置与目录索引
-public/samples/      输入、输出样例
-public/templates/    方法配置模板
-src/components/      素材预览、参数表单、处理工作区
-src/pages/           集合、详情、接入与指南页面
-src/services/        浏览器处理与 HTTP 调用
-src/lib/             配置校验、目录加载与本机登记
-docs/                使用与算法接入文档
-tests/               接口契约与处理逻辑测试
-```
-
-技术栈为 React、Vite、JavaScript 和 CSS。方法页面统一使用 `#/methods/方法ID` 路径。
+- [源码与复现工程](https://github.com/13935788333/prosody-cloning-repro)
+- [算法代码与接口说明](algorithms/group_21_speaker_anon/README.md)
