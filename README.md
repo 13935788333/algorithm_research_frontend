@@ -309,16 +309,30 @@ pip install modelscope
 modelscope download --model L13935788333/stream-voice-anon --local_dir pretrained_checkpoints
 ```
 
-**第 2 步，安装依赖并启动服务**
+**第 2 步，安装依赖（含上游推理包 `streamvoiceanonplus`）**
+
+> 关键：`cloud/api/app.py`（以及根目录 `app.py`）依赖上游推理包 `streamvoiceanonplus`（`from streamvoiceanonplus.legacy import InferenceWrapper`）。只装 torch 与 `requirements-api.txt` 不够，必须额外克隆上游 `Plachtaa/StreamVoiceAnon` 并 `pip install --no-deps .`，否则会 `ModuleNotFoundError: streamvoiceanonplus`。
+
 ```bash
 conda create -n sva python=3.10 -y && conda activate sva
-pip install torch==2.4.0 --index-url https://download.pytorch.org/whl/cu124
+pip install torch==2.4.0 torchvision==0.19.0 torchaudio==2.4.0 --index-url https://download.pytorch.org/whl/cu124
+# 取上游推理代码并安装为本机包（提供 streamvoiceanonplus）
+git clone --depth 1 https://github.com/Plachtaa/StreamVoiceAnon.git
+pip install -r StreamVoiceAnon/environment/requirements-inference.txt
+( cd StreamVoiceAnon && pip install --no-deps . )
+# 平台 API 额外依赖
 pip install -r algorithms/group_21_stream_voice_anon/requirements-api.txt
-uvicorn cloud/api/app:app --host 0.0.0.0 --port 8000
-# 或直接：python -m uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
-**第 3 步，冒烟测试**
+**第 3 步，启动服务**
+```bash
+# 确认第 1 步权重已解到 pretrained_checkpoints/（5 个文件）
+uvicorn cloud/api/app:app --host 0.0.0.0 --port 8000
+# 或直接：python -m uvicorn app:app --host 0.0.0.0 --port 8000
+# 也可一键：bash cloud/api/deploy.sh（clone→venv→torch→推理依赖→API 依赖→下模型→放 app.py→nohup 启动→健康检查）
+```
+
+**第 4 步，冒烟测试**
 ```bash
 curl -sS http://127.0.0.1:8000/health
 curl -sS -X POST http://127.0.0.1:8000/anonymize \
@@ -336,6 +350,7 @@ register_platform_routes(app, lambda: wrapper, DEFAULT_REF)
 
 | 现象 | 原因与处理 |
 | --- | --- |
+| `ModuleNotFoundError: streamvoiceanonplus` | 未安装上游推理包 | 按第 2 步克隆 `Plachtaa/StreamVoiceAnon` 并 `pip install --no-deps .` |
 | `/process` 返回 404 | 未接入 `platform_adapter` 或未重启 | 确认 `app.py` 末尾两行并重启服务 |
 | `/process` 返回 503 `model not loaded` | 模型还在加载 | 等 2–3 分钟，`/health` 的 `model_loaded` 变 true |
 | 返回 url 是相对路径 `/platform_files/...` | 未设 `PUBLIC_BASE_URL` | 设置后重启 |
