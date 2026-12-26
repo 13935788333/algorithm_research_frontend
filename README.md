@@ -1,16 +1,19 @@
-# 第21组：Prosody Is Not Identity: A Speaker Anonymization Approach Using Prosody Cloning
+# 第21组：语音匿名化（方法一 · 韵律克隆 / 方法二 · Stream-Voice-Anon 流式语音匿名化）
 
 ## 1. 小组与项目
 
 | 信息 | 本组填写 |
 | --- | --- |
 | 组号 | 第 21 组 |
-| 选题名称 | Prosody Is Not Identity: A Speaker Anonymization Approach Using Prosody Cloning |
+| 选题名称 | 本组提交 2 个项目：① Prosody Is Not Identity（韵律克隆）② Stream-Voice-Anon（流式语音匿名化） |
 | 成员 | 刘思涵（GitHub：13935788333） |
-| 方法 ID | `group_21_speaker_anon` |
+| 方法一 ID | `group_21_speaker_anon`（韵律克隆，线上 :7860） |
+| 方法二 ID | `group_21_stream_voice_anon`（流式语音匿名化，线上 :8000） |
 | 本组仓库与提交分支 | https://github.com/13935788333/algorithm_research_frontend/tree/group_21_submission |
 
 本组复现并工程化 Meyer 等人提出的「韵律克隆」说话人匿名化方法：在保留语音内容的前提下弱化说话人身份特征，用于语音隐私保护的主动防御。适用于单声道语音素材，目标是在可懂度基本不变的情况下降低说话人可识别性（提升原声→匿名的 EER）。
+
+> 说明：本 README 第 1–9 节介绍**方法一（韵律克隆）**；**方法二（Stream-Voice-Anon 流式语音匿名化）**见**第 10 节**。两个方法在同一 PR 与同一 README 中列出。
 
 ## 2. 论文与代码来源
 
@@ -170,3 +173,73 @@ cp -r /tmp/anon-models/anonymization /tmp/anon-models/asr /tmp/anon-models/tts m
 - [源码与复现工程](https://github.com/13935788333/prosody-cloning-repro)
 - [算法代码与接口说明](algorithms/group_21_speaker_anon/README.md)
 - [模型权重（魔搭 ModelScope）](https://modelscope.cn/models/L13935788333/prosody-cloning-anon)
+
+---
+
+## 10. 方法二 · Stream-Voice-Anon（流式语音匿名化）
+
+> 本组第二个独立项目。第 1–9 节为方法一（韵律克隆），本节为方法二。
+
+### 10.1 简介与来源
+
+- 选题：**Stream-Voice-Anon: Enhancing Utility of Real-Time Speaker Anonymization via Neural Audio Codec and Language Models**（arXiv:2601.13948）。
+- 上游：StreamVoiceAnon Plus v0.2.0（神经音频编解码器 + AR 语言模型）；本组复现并工程化为可分发的匿名化服务。
+- 源码与复现工程：https://github.com/13935788333/stream-voice-anon
+
+### 10.2 输入、输出与参数
+
+| 输入字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `src` | 音频 | 是 | 源音频（要被匿名化），≤25 MB |
+| `ref` / `ref2` / `ref3` | 音频 | 否 | 参考音色（可多参考）；不传则用服务端默认参考 |
+
+| 参数 | 类型 | 默认/范围 | 作用 |
+| --- | --- | --- | --- |
+| `alpha` | number | 0.8；0–1，步长 0.05 | 匿名化强度，越小越强；1.0 为纯音色转换（无匿名化），0.0 近似随机噪声，明显拐点约 0.7 |
+| `delay` | integer | 2；0–8 | 流式延迟（帧）；演示建议 ≥2 |
+
+输出：匿名化 WAV（44.1 kHz / 单声道 / 16-bit）。
+
+### 10.3 模型权重下载（魔搭 ModelScope）
+
+约 1.45 GB 的 5 个权重单独托管在魔搭（GitHub 端不含任何大文件，仓库体积不变）：
+
+- 模型主页：**https://modelscope.cn/models/L13935788333/stream-voice-anon**
+- 下载到 `pretrained_checkpoints/`（任选其一）：
+
+```bash
+# 方式一：ModelScope SDK（推荐）
+pip install modelscope
+modelscope download --model L13935788333/stream-voice-anon --local_dir pretrained_checkpoints
+
+# 方式二：Git LFS
+git lfs install
+git clone https://www.modelscope.cn/L13935788333/stream-voice-anon.git pretrained_checkpoints
+```
+
+5 个权重：`dual_ar_delay_0_8.pth`、`asr_s2s_bsq_8192_causal_down_whisper.pth`、`campplus_cn_common.bin`、`firefly-gan-vq-fsq-8x1024-21hz-generator.pth`、`spark_speaker_encoder.pth`（均位于仓库根目录）。
+
+### 10.4 启动与运行
+
+- 原生接口：`POST http://1.92.108.183:8000/anonymize`（返回二进制 wav）+ `GET /health`；`X-API-Key` 仅保护 `/anonymize`。
+- 平台契约：`POST http://1.92.108.183:8000/process`（multipart：`src`（+`ref`/`ref2`/`ref3`）+ `method_id` + `parameters` JSON → `artifacts` JSON），由 `algorithms/group_21_stream_voice_anon/platform_adapter.py` 提供，已实测通过。
+- 服务由 systemd 单元 `sva-api` 常驻、开机自启。
+
+### 10.5 样例
+
+| 样例 | 输入 | 输出 | 参数 | 观察重点 |
+| --- | --- | --- | --- | --- |
+| 带参考音色的匿名化（azuma_0 源 / trump_0 参考） | [input.wav](public/samples/group_21_stream_voice_anon/input.wav) | [output.wav](public/samples/group_21_stream_voice_anon/output.wav) | alpha=0.8, delay=2 | 音色向参考靠拢，源说话人身份被削弱 |
+
+### 10.6 验证与已知限制
+
+- 指标：SECS（参考）0.769→0.696、多参考 max 0.607→0.425、EER 0.388/0.380、WER 0.106→0.132、RTF 0.162（约 8.6× 实时）。
+- 接口状态：`/process` 已部署并实测（公网调用 → 返回 JSON → 下载 wav 全链路通过）。
+- 已知限制：`alpha` 越小自然度/可懂度会下降；EER 未达随机猜测天花板（仅作趋势参考）；`delay=0` 配 `torch.compile` 首次约 30s 重编译，不建议。
+
+### 10.7 附加文档
+
+- [源码与复现工程](https://github.com/13935788333/stream-voice-anon)
+- [算法代码与接口说明](algorithms/group_21_stream_voice_anon/README.md)
+- [方法配置文件](public/methods/group_21_stream_voice_anon.json)
+- [模型权重（魔搭 ModelScope）](https://modelscope.cn/models/L13935788333/stream-voice-anon)

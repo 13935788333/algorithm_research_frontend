@@ -14,7 +14,7 @@
 | `measure_delay.py` / `measure_stream.py` | delay 与 RTF、流式首包/分块耗时测量 |
 | `plot_figures.py` | 生成报告用图 |
 
-> 模型权重（约 1.45GB，含 `dual_ar_delay_0_8.pth`、`campplus_cn_common.bin` 等）体积过大，**不纳入仓库**，按根目录 README 从 hf-mirror 下载到 `pretrained_checkpoints/`。
+> 模型权重（约 1.45GB，含 `dual_ar_delay_0_8.pth`、`campplus_cn_common.bin` 等）体积过大，**不纳入仓库**。已上传魔搭（ModelScope），可直接下载到 `pretrained_checkpoints/`：<https://modelscope.cn/models/L13935788333/stream-voice-anon>（`modelscope download --model L13935788333/stream-voice-anon --local_dir pretrained_checkpoints`）。
 
 ## 平台适配层接入（关键）
 平台要求 `POST multipart/form-data → 返回 JSON {artifacts:[{kind,url}]}`。
