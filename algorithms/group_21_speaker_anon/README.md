@@ -1,14 +1,15 @@
 # 算法代码与接口说明（group_21_speaker_anon）
 
-本目录仅放平台接入相关的说明与极简适配骨架；完整复现工程与训练/推理代码见：
+完整复现工程与训练/推理代码见源码仓库：https://github.com/13935788333/prosody-cloning-repro
 
-- 源码与复现工程：https://github.com/13935788333/prosody-cloning-repro
+本目录附平台接入适配层的参考实现 `platform_server.py`。
 
 ## 1. 源码结构（详见源码仓库）
 
 ```text
 code/                  复现与推理代码（含 ESPnet2 ASR、ECAPA-TDNN SV、GAN、FastSpeech2/HiFiGAN）
 code/patches/          针对上游的修复补丁（含 GAN 反归一化修复）
+code/speaker-anonymization/gradio_app.py  线上 Gradio 服务（模型常驻、infer() 推理入口）
 reproduce/             环境与复现脚本
 results/csv            评测结果（EER / PER / WER / F0 / cosine）
 results/audio_samples  示例音频
@@ -16,14 +17,14 @@ results/audio_samples  示例音频
 
 ## 2. 平台接口契约（/process）
 
-平台会向方法配置中的 `adapter.endpoint` 发送：
+平台会向方法配置中的 `adapter.endpoint`（当前为 `http://1.92.108.183:7860/process`）发送：
 
 - 方法：`POST`，`multipart/form-data`
 - 字段：
   - `audio`：素材文件
   - `method_id`：`group_21_speaker_anon`
-  - `parameters`：JSON 字符串，例如 `{"offset_low":80,"offset_high":120,"seed":42}`
-- 期望返回（HTTP 200）：
+  - `parameters`：JSON 字符串，例如 `{"offset_mode":"80_120"}`
+- 返回（HTTP 200）：
 
 ```json
 {
@@ -32,57 +33,56 @@ results/audio_samples  示例音频
     {
       "kind": "audio",
       "label": "匿名化语音",
-      "filename": "anonymized.wav",
-      "url": "https://your-host/files/anonymized.wav"
+      "filename": "xxxx.wav",
+      "url": "http://1.92.108.183:7860/files/xxxx.wav"
     }
-  ]
+  ],
+  "info": "音素序列、余弦距离、嵌入范数、时长等诊断信息"
 }
 ```
 
-失败时返回非 2xx 且 `{"error": "可理解的错误说明"}`。接口需允许前端来源跨域（CORS），且结果文件地址可跨域下载。
+失败时返回非 2xx 且 `{"error": "可理解的错误说明"}`；接口已开启 CORS 允许跨域，结果文件地址可跨域下载。
 
-## 3. 适配骨架（FastAPI 示例，需接入实际模型）
+## 3. 适配层实现（platform_server.py）
 
-> 说明：当前线上服务为 Gradio（http://1.92.108.183:7860）。若该服务未直接提供上述 `/process` 契约，可用如下骨架在其前端加一层适配（把上传文件转交匿名化模型/推理函数，返回 artifacts）。示例仅示意契约，具体调用需按源码仓库的推理入口填写。
+线上适配服务 `platform_server.py`（随本目录提供）在**不重写模型**的前提下实现上述契约：
+
+- 通过 `import gradio_app` 复用其 `load_all_models()` 与 `infer(audio_path, offset_mode)`，模型**只加载一次**；
+- `POST /process` 接收 multipart，把 `offset_mode`（select 值）映射到 5 档偏移，调用 `gradio_app.infer`，写出 WAV，返回 `artifacts`；
+- 使用线程锁保证推理**串行**（TTS 内部有共享状态，不能并发）；
+- 通过 `gr.mount_gradio_app(app, demo, path="/")` 把原 Gradio 演示界面继续挂在根路径，`/process`、`/files`、`/health` 优先匹配。
+
+关键片段：
 
 ```python
-# adapter_example.py  —— 粘贴到算法服务，pip install fastapi uvicorn python-multipart
-from fastapi import FastAPI, UploadFile, File, Form
-from fastapi.middleware.cors import CORSMiddleware
-import json, tempfile, os, shutil
+import gradio as gr
+import gradio_app as ga
 
-app = FastAPI()
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],          # 生产环境请收窄为平台来源
-    allow_methods=["POST", "GET", "OPTIONS"],
-    allow_headers=["*"],
-)
+ga.load_all_models(device_id=0)          # 只加载一次
+MODE_MAP = {"off":"off（关闭克隆）","none":"none（精确克隆）",
+            "95_105":"95,105（±5%）","90_110":"90,110（±10%）","80_120":"80,120（±20%）"}
 
 @app.post("/process")
-async def process(audio: UploadFile = File(...),
-                  method_id: str = Form(...),
+async def process(audio: UploadFile = File(...), method_id: str = Form(...),
                   parameters: str = Form("{}")):
-    params = json.loads(parameters or "{}")
-    low = int(params.get("offset_low", 80))
-    high = int(params.get("offset_high", 120))
-    tmpdir = tempfile.mkdtemp()
-    in_path = os.path.join(tmpdir, audio.filename or "input.wav")
-    with open(in_path, "wb") as f:
-        shutil.copyfileobj(audio.file, f)
+    mode = MODE_MAP[json.loads(parameters)["offset_mode"]]
+    result, info = ga.infer(saved_audio_path, mode)   # 复用现有推理
+    ...
+```
 
-    # TODO: 调用本仓库的匿名化推理入口，生成匿名化 wav -> out_path
-    out_path = run_anonymization(in_path, low, high)   # 需实现
+部署方式（systemd 单元 `speech-anon`，工作目录需含 `models/`）：
 
-    # 需把 out_path 暴露为可访问 URL（静态目录 / 反向代理）
-    url = "https://your-host/files/" + os.path.basename(out_path)
-    return {"message": "匿名化完成",
-            "artifacts": [{"kind": "audio", "label": "匿名化语音",
-                           "filename": os.path.basename(out_path), "url": url}]}
+```ini
+[Service]
+WorkingDirectory=/root/autodl-tmp
+Environment=PUBLIC_BASE_URL=http://1.92.108.183:7860
+ExecStart=/root/miniconda3/envs/anon/bin/python -m uvicorn platform_server:app --host 0.0.0.0 --port 7860 --workers 1
+Restart=always
 ```
 
 ## 4. 运行注意
 
-- 接口为 HTTP，公网 HTTPS 页面调用存在混合内容限制，建议用 HTTPS 反向代理（Nginx/Caddy）。
+- 当前对外为 **HTTP**（`http://1.92.108.183:7860`）。本地 `http://localhost` 前端可直接调用；若前端部署在公网 **HTTPS** 页面，需为该地址配置 HTTPS 反向代理，避免混合内容拦截。
+- 算法运行依赖 **GPU 服务器开机**；重启后约 2–3 分钟完成模型加载（systemd `Restart=always` + `enable`）。
 - 上传文件名仅作元数据，避免拼接执行命令。
 - 结果文件需允许跨域下载，且指向真实可读取的地址。
