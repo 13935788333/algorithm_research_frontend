@@ -1,19 +1,33 @@
-# 第21组：语音匿名化（方法一 · 韵律克隆 / 方法二 · Stream-Voice-Anon 流式语音匿名化）
+# 第21组：语音匿名化（两个独立项目）
+
+| 信息 | 本组填写 |
+| --- | --- |
+| 组号 | 第 21 组 |
+| 成员 | 刘思涵（GitHub：13935788333） |
+| 本组仓库与提交分支 | https://github.com/13935788333/algorithm_research_frontend/tree/group_21_submission |
+
+本组提交 **2 个独立项目**，均在同一个 PR 与同一个 README 中列出：
+
+| 序号 | 项目 / 方法 | 方法 ID | 线上接口 | 魔搭权重（ModelScope） |
+| --- | --- | --- | --- | --- |
+| 项目一 | Prosody Is Not Identity（韵律克隆） | `group_21_speaker_anon` | http://1.92.108.183:7860/process | [prosody-cloning-anon](https://modelscope.cn/models/L13935788333/prosody-cloning-anon) |
+| 项目二 | Stream-Voice-Anon（流式语音匿名化） | `group_21_stream_voice_anon` | http://1.92.108.183:8000/process | [stream-voice-anon](https://modelscope.cn/models/L13935788333/stream-voice-anon) |
+
+---
+
+# 项目一 · 方法一：韵律克隆（`group_21_speaker_anon`）
 
 ## 1. 小组与项目
 
 | 信息 | 本组填写 |
 | --- | --- |
 | 组号 | 第 21 组 |
-| 选题名称 | 本组提交 2 个项目：① Prosody Is Not Identity（韵律克隆）② Stream-Voice-Anon（流式语音匿名化） |
+| 选题名称 | Prosody Is Not Identity: A Speaker Anonymization Approach Using Prosody Cloning |
 | 成员 | 刘思涵（GitHub：13935788333） |
-| 方法一 ID | `group_21_speaker_anon`（韵律克隆，线上 :7860） |
-| 方法二 ID | `group_21_stream_voice_anon`（流式语音匿名化，线上 :8000） |
+| 方法 ID | `group_21_speaker_anon` |
 | 本组仓库与提交分支 | https://github.com/13935788333/algorithm_research_frontend/tree/group_21_submission |
 
 本组复现并工程化 Meyer 等人提出的「韵律克隆」说话人匿名化方法：在保留语音内容的前提下弱化说话人身份特征，用于语音隐私保护的主动防御。适用于单声道语音素材，目标是在可懂度基本不变的情况下降低说话人可识别性（提升原声→匿名的 EER）。
-
-> 说明：本 README 第 1–9 节介绍**方法一（韵律克隆）**；**方法二（Stream-Voice-Anon 流式语音匿名化）**见**第 10 节**。两个方法在同一 PR 与同一 README 中列出。
 
 ## 2. 论文与代码来源
 
@@ -176,36 +190,79 @@ cp -r /tmp/anon-models/anonymization /tmp/anon-models/asr /tmp/anon-models/tts m
 
 ---
 
-## 10. 方法二 · Stream-Voice-Anon（流式语音匿名化）
+# 项目二 · 方法二：Stream-Voice-Anon 流式语音匿名化（`group_21_stream_voice_anon`）
 
-> 本组第二个独立项目。第 1–9 节为方法一（韵律克隆），本节为方法二。
+## 1. 小组与项目
 
-### 10.1 简介与来源
+| 信息 | 本组填写 |
+| --- | --- |
+| 组号 | 第 21 组 |
+| 选题名称 | Stream-Voice-Anon: Enhancing Utility of Real-Time Speaker Anonymization via Neural Audio Codec and Language Models |
+| 成员 | 刘思涵（GitHub：13935788333） |
+| 方法 ID | `group_21_stream_voice_anon` |
+| 线上接口 | http://1.92.108.183:8000（原生 `/anonymize` + 平台 `/process`） |
+| 本组仓库与提交分支 | https://github.com/13935788333/algorithm_research_frontend/tree/group_21_submission |
 
-- 选题：**Stream-Voice-Anon: Enhancing Utility of Real-Time Speaker Anonymization via Neural Audio Codec and Language Models**（arXiv:2601.13948）。
-- 上游：StreamVoiceAnon Plus v0.2.0（神经音频编解码器 + AR 语言模型）；本组复现并工程化为可分发的匿名化服务。
-- 源码与复现工程：https://github.com/13935788333/stream-voice-anon
+本组复现并工程化了 Stream-Voice-Anon 流式语音匿名化方法：在「神经音频编解码器 + 自回归语言模型」的流式音色转换框架上，对说话人嵌入做 alpha 加权随机化，在保留语音内容的同时降低说话人可辨识度，是一个可实时、可控强度的主动防御式语音匿名化方法。
 
-### 10.2 输入、输出与参数
+## 2. 论文与代码来源
 
-| 输入字段 | 类型 | 必填 | 说明 |
+- 论文：*Stream-Voice-Anon: Enhancing Utility of Real-Time Speaker Anonymization via Neural Audio Codec and Language Models*（arXiv:2601.13948）。
+- 上游项目：StreamVoiceAnon Plus v0.2.0（含 `dual_ar_delay_0_8.pth`、`campplus_cn_common.bin` 等权重）。
+- 本组算法代码与复现工程：https://github.com/13935788333/stream-voice-anon
+- 第三方许可证与引用：保留上游仓库原有许可证与引用说明；本组仅用于课程复现与平台接入。
+
+## 3. 本组实现内容
+
+| 功能 | 完成状态 | 实现位置与验证方式 |
+| --- | --- | --- |
+| 复现流式音色转换 + alpha 加权说话人嵌入随机化匿名化 | 已完成 | `algorithms/group_21_stream_voice_anon/`、源码仓库 |
+| alpha 梯度与多参考对比实验（α∈0.8/0.6，多参考 max 融合） | 已完成 | `experiments/`、`figures/` |
+| 指标评测（SECS / EER / WER / RTF / delay） | 已完成 | `compute_metrics.py`、`measure_stream.py` |
+| FastAPI `/anonymize`（返回二进制 wav）+ `/health` 原生服务 | 已完成 | 线上服务 http://1.92.108.183:8000 |
+| 平台 `/process` JSON 契约适配（`platform_adapter.py`） | 已完成（已实测） | 见第 6、8 节接口说明 |
+
+## 4. 输入、输出与参数
+
+| 输入字段 | 素材类型与格式 | 必填 | 限制与说明 |
 | --- | --- | --- | --- |
-| `src` | 音频 | 是 | 源音频（要被匿名化），≤25 MB |
-| `ref` / `ref2` / `ref3` | 音频 | 否 | 参考音色（可多参考）；不传则用服务端默认参考 |
+| `src` | 音频（wav / mp3 等） | 是 | 源音频（要被匿名化），≤25 MB |
+| `ref` | 音频 | 否 | 参考音色来源；不传则用服务端默认参考 |
+| `ref2` / `ref3` | 音频 | 否 | 多参考音色（可选） |
 
-| 参数 | 类型 | 默认/范围 | 作用 |
+| 参数字段 | 类型 | 默认值与范围 | 作用 |
 | --- | --- | --- | --- |
-| `alpha` | number | 0.8；0–1，步长 0.05 | 匿名化强度，越小越强；1.0 为纯音色转换（无匿名化），0.0 近似随机噪声，明显拐点约 0.7 |
-| `delay` | integer | 2；0–8 | 流式延迟（帧）；演示建议 ≥2 |
+| `alpha` | number | 默认 `0.8`；范围 `0–1`，步长 `0.05` | 匿名化强度，越小越强；1.0 为纯音色转换（无匿名化），0.0 近似随机噪声，明显拐点约 0.7 |
+| `delay` | integer | 默认 `2`；范围 `0–8` | 流式延迟（帧）；演示建议 ≥2，`delay=0` 配 `torch.compile` 会触发约 30s 重编译 |
 
-输出：匿名化 WAV（44.1 kHz / 单声道 / 16-bit）。
+| 输出 | 文件类型 | 含义 |
+| --- | --- | --- |
+| 匿名化语音 | WAV（44.1 kHz / 单声道 / 16-bit） | 向参考音色靠拢、源说话人身份被削弱的匿名语音 |
 
-### 10.3 模型权重下载（魔搭 ModelScope）
+## 5. 环境与安装
 
-约 1.45 GB 的 5 个权重单独托管在魔搭（GitHub 端不含任何大文件，仓库体积不变）：
+- 操作系统：Linux（Ubuntu 20.04+）；Python 3.10；CUDA 12.x。
+- 依赖：StreamVoiceAnon Plus v0.2.0（神经音频编解码器 + AR 语言模型）、CAMPPlus 说话人嵌入、FastAPI + uvicorn。
+- 计算：需 GPU（CUDA）推理；模型权重约 1.45 GB。
+- API/部署额外依赖：`fastapi`、`uvicorn[standard]`、`python-multipart`、`paramiko`（见 `algorithms/group_21_stream_voice_anon/requirements-api.txt`）。
+
+安装示例：
+
+```bash
+conda create -n sva python=3.10 -y
+conda activate sva
+pip install torch==2.4.0 --index-url https://download.pytorch.org/whl/cu124
+pip install -r algorithms/group_21_stream_voice_anon/requirements-api.txt
+# 模型权重见 5.1
+```
+
+### 5.1 模型权重下载（魔搭 ModelScope）
+
+为保证本仓库轻量（GitHub 端不含任何大文件，仓库体积不变），约 1.45 GB 的 5 个权重单独托管在**魔搭社区（ModelScope）公开模型仓库**：
 
 - 模型主页：**https://modelscope.cn/models/L13935788333/stream-voice-anon**
-- 下载到 `pretrained_checkpoints/`（任选其一）：
+
+下载到 `pretrained_checkpoints/`（任选其一）：
 
 ```bash
 # 方式一：ModelScope SDK（推荐）
@@ -217,27 +274,96 @@ git lfs install
 git clone https://www.modelscope.cn/L13935788333/stream-voice-anon.git pretrained_checkpoints
 ```
 
-5 个权重：`dual_ar_delay_0_8.pth`、`asr_s2s_bsq_8192_causal_down_whisper.pth`、`campplus_cn_common.bin`、`firefly-gan-vq-fsq-8x1024-21hz-generator.pth`、`spark_speaker_encoder.pth`（均位于仓库根目录）。
+5 个权重文件如下（均位于仓库根目录，下载后直接得到完整 `pretrained_checkpoints/`）：
 
-### 10.4 启动与运行
+```text
+pretrained_checkpoints/
+├── dual_ar_delay_0_8.pth                          # 主匿名化模型（570.4 MB）
+├── asr_s2s_bsq_8192_causal_down_whisper.pth       # 语义/ASR 编码（589.9 MB）
+├── firefly-gan-vq-fsq-8x1024-21hz-generator.pth   # 声码器（179.8 MB）
+├── spark_speaker_encoder.pth                       # 说话人编码（53.8 MB）
+└── campplus_cn_common.bin                          # CAMPPlus 说话人嵌入（26.7 MB）
+```
 
-- 原生接口：`POST http://1.92.108.183:8000/anonymize`（返回二进制 wav）+ `GET /health`；`X-API-Key` 仅保护 `/anonymize`。
-- 平台契约：`POST http://1.92.108.183:8000/process`（multipart：`src`（+`ref`/`ref2`/`ref3`）+ `method_id` + `parameters` JSON → `artifacts` JSON），由 `algorithms/group_21_stream_voice_anon/platform_adapter.py` 提供，已实测通过。
-- 服务由 systemd 单元 `sva-api` 常驻、开机自启。
+### 5.2 教师版：如何独立运行 / 复现（完整跑通指南）
 
-### 10.5 样例
+> 完整代码在源码仓库 `13935788333/stream-voice-anon`；权重单独托管在魔搭（见 5.1）。下面分两种场景。
 
-| 样例 | 输入 | 输出 | 参数 | 观察重点 |
+**场景 A｜只想看效果（零配置）**
+直接访问本项目线上服务 `http://1.92.108.183:8000/docs`（OpenAPI 交互页）或 `http://1.92.108.183:8000/health`（需算法服务器开机；冷启动约 2–3 分钟加载权重）。
+
+**场景 B｜在自己的 GPU 机器上独立运行 / 复现**
+
+前提：Linux + NVIDIA GPU（≥16GB 显存）、可联网、已装 conda。
+
+第 0 步，取代码（后续命令都在此目录执行）：
+```bash
+git clone https://github.com/13935788333/stream-voice-anon.git
+cd stream-voice-anon
+```
+
+**第 1 步，准备权重（魔搭）**
+```bash
+pip install modelscope
+modelscope download --model L13935788333/stream-voice-anon --local_dir pretrained_checkpoints
+```
+
+**第 2 步，安装依赖并启动服务**
+```bash
+conda create -n sva python=3.10 -y && conda activate sva
+pip install torch==2.4.0 --index-url https://download.pytorch.org/whl/cu124
+pip install -r algorithms/group_21_stream_voice_anon/requirements-api.txt
+uvicorn cloud/api/app:app --host 0.0.0.0 --port 8000
+# 或直接：python -m uvicorn app:app --host 0.0.0.0 --port 8000
+```
+
+**第 3 步，冒烟测试**
+```bash
+curl -sS http://127.0.0.1:8000/health
+curl -sS -X POST http://127.0.0.1:8000/anonymize \
+  -F "src=@test_waves/azuma_0.wav" -F "alpha=0.8" -F "delay=2" -o anon.wav
+```
+
+**平台 `/process` 接口（对接课程平台时）**
+在 `app.py` 末尾接入 `platform_adapter.py`（复用已加载的 `wrapper`，避免二次占显存），并设 `PUBLIC_BASE_URL`：
+```python
+from platform_adapter import register_platform_routes
+register_platform_routes(app, lambda: wrapper, DEFAULT_REF)
+```
+
+**常见坑速查**
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| `/process` 返回 404 | 未接入 `platform_adapter` 或未重启 | 确认 `app.py` 末尾两行并重启服务 |
+| `/process` 返回 503 `model not loaded` | 模型还在加载 | 等 2–3 分钟，`/health` 的 `model_loaded` 变 true |
+| 返回 url 是相对路径 `/platform_files/...` | 未设 `PUBLIC_BASE_URL` | 设置后重启 |
+| 上传 wav 报 400 alpha/delay | 参数越界 | alpha∈[0,1]，delay∈[0,8] |
+| 首次推理很慢（~30s） | `delay=0` 配 `torch.compile` 触发重编译 | 用 `delay≥2`，或 `COMPILE=0` 关闭编译 |
+| `Address already in use` | 端口被占 | 停旧进程或换端口 |
+
+## 6. 启动与运行
+
+1. 算法服务：已部署于 `http://1.92.108.183:8000`，原生提供 `POST /anonymize`（form：`src`/`ref` 文件 + `alpha`/`delay`，返回二进制 `audio/wav`）、`GET /health` 与 `/docs`；平台契约由 `POST /process` 提供（multipart：`src`（+`ref`/`ref2`/`ref3`）+ `method_id` + `parameters` JSON → `artifacts` JSON）。服务由 systemd 单元 `sva-api` 常驻，开机自启。
+2. 前端：克隆本组 Fork 后执行 `npm install && npm run dev`，在「方法集合」中找到「流式语音匿名化（Stream-Voice-Anon）」。
+3. 第一次运行：使用样例 `input.wav`（源）+ `reference.wav`（参考），参数 `alpha=0.8`、`delay=2`。
+4. 结果：返回 JSON 中的匿名化 WAV 链接可在页面预览与下载。
+
+算法配置文件：[`public/methods/group_21_stream_voice_anon.json`](public/methods/group_21_stream_voice_anon.json)
+
+## 7. 样例与实际结果
+
+| 样例 | 输入链接 | 输出链接 | 参数 | 观察重点 |
 | --- | --- | --- | --- | --- |
 | 带参考音色的匿名化（azuma_0 源 / trump_0 参考） | [input.wav](public/samples/group_21_stream_voice_anon/input.wav) | [output.wav](public/samples/group_21_stream_voice_anon/output.wav) | alpha=0.8, delay=2 | 音色向参考靠拢，源说话人身份被削弱 |
 
-### 10.6 验证与已知限制
+## 8. 验证与已知限制
 
-- 指标：SECS（参考）0.769→0.696、多参考 max 0.607→0.425、EER 0.388/0.380、WER 0.106→0.132、RTF 0.162（约 8.6× 实时）。
-- 接口状态：`/process` 已部署并实测（公网调用 → 返回 JSON → 下载 wav 全链路通过）。
-- 已知限制：`alpha` 越小自然度/可懂度会下降；EER 未达随机猜测天花板（仅作趋势参考）；`delay=0` 配 `torch.compile` 首次约 30s 重编译，不建议。
+- 实际执行过的指标：SECS（参考）0.769→0.696、SECS（源）0.426/0.438、多参考 max 0.607→0.425、EER 0.388/0.380、WER 0.106→0.132（基线 0.078）、RTF 0.162（约 8.6× 实时）。
+- 接口状态：原生 `/anonymize` 已部署并实测；平台 `/process` 已接入 `platform_adapter.py` 并**从公网实测通过**（POST → 返回 JSON → 下载 wav 全链路）。
+- 已知限制：`alpha` 越小匿名越强但自然度/可懂度会下降（拐点约 0.7）；EER 未达随机猜测天花板（n_same=8，仅作趋势参考）；`delay=0` 配 `torch.compile` 首次约 30s 重编译，不建议；`X-API-Key` 仅保护 `/anonymize`，`/process` 由平台网关侧管控。
 
-### 10.7 附加文档
+## 9. 附加文档
 
 - [源码与复现工程](https://github.com/13935788333/stream-voice-anon)
 - [算法代码与接口说明](algorithms/group_21_stream_voice_anon/README.md)
