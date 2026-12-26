@@ -87,6 +87,62 @@ models/
 └── tts/                              # FastSpeech2_Multi、Aligner、HiFiGAN_combined、Embedding
 ```
 
+### 5.2 教师版：如何独立运行 / 复现（完整跑通指南）
+
+> 完整代码在源码仓库的 `code/speaker-anonymization/` 下，权重单独托管在魔搭（见 5.1）。下面分两种场景。
+
+**场景 A｜只想看效果（零配置）**
+直接访问本项目线上演示 `http://1.92.108.183:7860`（需算法服务器开机；重启后约 2–3 分钟加载模型）。
+
+**场景 B｜在自己的 GPU 机器上独立运行 / 复现**
+
+前提：Linux + NVIDIA GPU（≥8GB 显存即可，A100/V100 更快）、可联网、已装 conda。
+
+第 0 步，取代码（后续命令都在此目录执行）：
+```bash
+git clone https://github.com/13935788333/prosody-cloning-repro.git
+cd prosody-cloning-repro/code/speaker-anonymization
+```
+
+**路线 1（推荐：一键脚本，torch 1.13.1，自洽无需额外补丁）**
+```bash
+bash autodl/setup.sh   # 自动：建 conda 环境 anon + 装依赖 + 装 espeak-ng + 下模型(~1.1G) + 打 5 处代码补丁 + 下 LibriSpeech 准备 15 说话人
+bash autodl/run.sh     # 自动：5 档偏移批量匿名化 + EER + F0 相关性 + PER
+```
+产物：`results/cosine_distance_summary.csv`、`results/evaluation_summary.csv`、`results/speech/` 下匿名 wav。若从 GitHub releases 下模型较慢/不通，改用 5.1 的魔搭权重（见下方“权重放置”）。
+
+**路线 2（与论文数值一致：torch 2.4.0+cu124）**
+环境按 `reproduce/env.txt` 安装（torch 2.4.0+cu124、espnet 202402、speechbrain 1.0.0、phonemizer 3.1.1、nltk 3.8.1 等）；此外**必须手动打 3 处 torch2.4 兼容补丁**（改的是已安装的 site-packages，不在本仓库代码里）：
+1. `espnet/nets/batch_beam_search.py` 的 `_batch_select`：给下标张量加 `.cpu()`；
+2. `speechbrain/pretrained/fetching.py`：`cached_download` 改为 `hf_hub_download`；
+3. `speechbrain/nnet/CNN.py`：`F.pad(..., mode="reflect")` 用 try-except 降级为 `constant`。
+然后仍执行 `python autodl/patch.py`（5 处代码 bug），再按 `reproduce/README.md` 运行 `run_batch.py` / `evaluate_offsets.py` 等。
+
+**仅跑 Web 演示**
+```bash
+python gradio_app.py --host 0.0.0.0 --port 7860 --gpu 0
+```
+
+**权重放置（关键）**
+代码用相对路径读取 `models/anonymization`、`models/asr`、`models/tts`，务必让这三个目录直接位于 `code/speaker-anonymization/models/` 下：
+```bash
+cd code/speaker-anonymization
+git clone https://www.modelscope.cn/L13935788333/prosody-cloning-anon.git /tmp/anon-models
+mkdir -p models
+cp -r /tmp/anon-models/anonymization /tmp/anon-models/asr /tmp/anon-models/tts models/
+```
+
+**常见坑速查**
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| import espnet / speechbrain 报错 | 走了路线 2 却漏打 3 处 torch2.4 补丁；或改走路线 1（torch 1.13.1） |
+| 报错找不到 `models/...` | 权重没放到 `code/speaker-anonymization/models/{anonymization,asr,tts}` |
+| 找不到某个评测脚本 | 部分评测脚本在 `code/scripts/`，需 `cd code/scripts` 或补路径 |
+| phonemizer/espeak 相关报错 | 未装系统包：`apt-get install -y espeak-ng` 并设 `PHONEMIZER_ESPEAK_LIBRARY` |
+| 输出静音 / 嗡嗡声 | 用了未反标准化的 GAN 向量；请用本组提供的 `style-embed_wgan_generated_vectors.pt`（已反标准化），勿用 `.bak` |
+| 显存/内存 OOM | 至少 8GB 显存；ECAPA 批量 encode 需较充足内存 |
+
 ## 6. 启动与运行
 
 1. 算法服务：已部署于 `http://1.92.108.183:7860`，对外提供 `POST /process`（multipart 字段：`audio` 文件、`method_id`、`parameters` JSON 字符串；返回 `artifacts` JSON），已实测通过；根路径 `/` 保留 Gradio 演示界面。服务由 systemd 单元 `speech-anon` 常驻，开机自启。
