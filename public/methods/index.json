@@ -2,5 +2,6 @@
   "image_watermark.json",
   "audio_marker.json",
   "group_21_speaker_anon.json",
-  "group_21_stream_voice_anon.json"
+  "group_21_stream_voice_anon.json",
+  "gan_speaker_anonymization.json"
 ]

@@ -1,17 +1,18 @@
-# 第21组：语音匿名化（两个独立项目）
+# 第21组：语音匿名化（三个独立项目）
 
 | 信息 | 本组填写 |
 | --- | --- |
 | 组号 | 第 21 组 |
-| 成员 | 刘思涵（GitHub：13935788333） |
+| 成员 | 朱芝瑶（学号后四位 1283，GitHub：zzy66-66）、刘思涵（学号后四位 3469，GitHub：13935788333） |
 | 本组仓库与提交分支 | https://github.com/13935788333/algorithm_research_frontend/tree/group_21_submission |
 
-本组提交 **2 个独立项目**，均在同一个 PR 与同一个 README 中列出：
+本组提交 **3 个独立项目**，均在同一个 PR 与同一个 README 中列出：
 
-| 序号 | 项目 / 方法 | 方法 ID | 线上接口 | 魔搭权重（ModelScope） |
+| 序号 | 项目 / 方法 | 方法 ID | 线上接口 | 权重托管 |
 | --- | --- | --- | --- | --- |
-| 项目一 | Prosody Is Not Identity（韵律克隆） | `group_21_speaker_anon` | http://1.92.108.183:7860/process | [prosody-cloning-anon](https://modelscope.cn/models/L13935788333/prosody-cloning-anon) |
-| 项目二 | Stream-Voice-Anon（流式语音匿名化） | `group_21_stream_voice_anon` | http://1.92.108.183:8000/process | [stream-voice-anon](https://modelscope.cn/models/L13935788333/stream-voice-anon) |
+| 项目一 | Prosody Is Not Identity（韵律克隆） | `group_21_speaker_anon` | http://1.92.108.183:7860/process | [魔搭 prosody-cloning-anon](https://modelscope.cn/models/L13935788333/prosody-cloning-anon) |
+| 项目二 | Stream-Voice-Anon（流式语音匿名化） | `group_21_stream_voice_anon` | http://1.92.108.183:8000/process | [魔搭 stream-voice-anon](https://modelscope.cn/models/L13935788333/stream-voice-anon) |
+| 项目三 | GAN 语音说话人匿名化（GAN-based） | `gan_speaker_anonymization` | http://127.0.0.1:80/api/anonymize（本地/内网，需 GPU 服务器开机） | [百度网盘（提取码 573g）](https://pan.baidu.com/s/154pdUqhrw06cujLc6IgvQQ) |
 
 ---
 
@@ -369,3 +370,152 @@ register_platform_routes(app, lambda: wrapper, DEFAULT_REF)
 - [算法代码与接口说明](algorithms/group_21_stream_voice_anon/README.md)
 - [方法配置文件](public/methods/group_21_stream_voice_anon.json)
 - [模型权重（魔搭 ModelScope）](https://modelscope.cn/models/L13935788333/stream-voice-anon)
+
+---
+
+# 项目三 · 方法三：GAN 语音说话人匿名化（`gan_speaker_anonymization`）
+
+## 1. 小组与项目
+
+| 信息 | 本组填写 |
+| --- | --- |
+| 组号 | 第 21 组 |
+| 选题名称 | 基于生成对抗网络的语音匿名化（Anonymizing Speech with Generative Adversarial Networks to Preserve Speaker Privacy） |
+| 成员 | 朱芝瑶（学号后四位 1283，GitHub：zzy66-66）、刘思涵（学号后四位 3469） |
+| 方法 ID | `gan_speaker_anonymization` |
+| 本组仓库与提交分支 | https://github.com/zzy66-66/algorithm_research_frontend/tree/group_gan_speaker_anonymization |
+| 课程仓库提交版本 | `e4272d6af23cdf4895b1a8400fc8548ab9692bfc` |
+
+本组复现并工程化了 Meyer 等人提出的 GAN 语音说话人匿名化方法：对输入语音提取**音素序列（ASR）**与**说话人向量（x-vector + ECAPA-TDNN 拼接）**，用训练好的 **Wasserstein GAN** 生成自然但人造的目标说话人向量；若目标向量与原说话人向量的余弦距离足够大（≥0.3），则以该目标音色与音素序列驱动 **FastSpeech2 + HiFiGAN** 重新合成语音，得到匿名版本。属于语音隐私保护的主动防御类方法，输出 48 kHz WAV。
+
+## 2. 论文与代码来源
+
+- 论文：Meyer, S. 等. *Anonymizing Speech with Generative Adversarial Networks to Preserve Speaker Privacy.* SLT 2022（arXiv:2210.07002）。
+- 原始算法仓库：https://github.com/DigitalPhonetics/speaker-anonymization
+- 原始基线提交：`e494e84`
+- FastSpeech2 文本特征维度兼容补丁：`1912a835c4b3de20f5190797e684f10aa45a76d9`
+- 本组算法代码与复现工程：`algorithms/gan_speaker_anonymization/`
+- 第三方许可证与引用：保留上游仓库原 LICENSE（IMS Stuttgart, University of Stuttgart）；本组仅用于课程复现与平台接入。
+
+## 3. 本组实现内容
+
+| 功能 | 完成状态 | 实现位置与验证方式 |
+| --- | --- | --- |
+| 复现 ASR 音素识别 → 说话人向量提取 → WGAN 目标说话人向量选择 → FastSpeech2 合成 → HiFiGAN 声码器全流程 | 已完成 | `algorithms/gan_speaker_anonymization/inference/`、`anonymization/` |
+| 适配课程平台的 FastAPI 上传接口（WAV 校验、任务编号、结果 JSON、音频下载地址、artifacts 返回结构） | 已完成 | `algorithms/gan_speaker_anonymization/api/app.py` |
+| 课程前端适配代码、方法 JSON、方法索引与一对真实输入/输出样例 | 已完成 | `public/methods/gan_speaker_anonymization.json`、`public/samples/gan_speaker_anonymization/` |
+| 批量评测脚本、评测结果整理与运行说明 | 已完成 | `batch_anonymize_eval*.py`、`evaluate_*.py`、`make_result_summary.py` |
+| FastSpeech2 文本特征维度兼容补丁 | 已完成 | 见第 2 节补丁提交 |
+| 模型权重/原始数据集/生成音频/压缩包/日志/缓存/备份均不入库 | 已完成 | `.gitignore`；权重下载方式、提取码、大小、SHA256 见 5.1 |
+
+## 4. 输入、输出与参数
+
+| 输入字段 | 素材类型与格式 | 必填 | 限制与说明 |
+| --- | --- | --- | --- |
+| `input_file` | 音频（`.wav`） | 是 | 仅接受 `.wav`；单文件 ≤100 MB；同时兼容旧字段 `file` |
+
+| 参数字段 | 类型 | 默认值与范围 | 作用 |
+| --- | --- | --- | --- |
+| `parameters` | JSON 字符串 | 默认 `{}` | 当前演示接口无额外算法调节参数；传入内容会记录在结果 JSON 的 `received_parameters` 中 |
+
+| 输出 | 文件类型 | 含义 |
+| --- | --- | --- |
+| 匿名语音 | WAV（48000 Hz） | 匿名化后的语音，服务端文件名 `utt1.wav` |
+| ASR 音素 | JSON 字段 `asr_phonemes` | 识别得到的音素序列 |
+| 处理报告 | `result.json` | 任务信息、原始/输出音频信息、参数与音素 |
+
+接口限制：缺少音频字段、`parameters` 非法 JSON、文件无法解码返回 **400**；文件超过大小限制返回 **413**；模型尚未加载完成返回 **503**。
+
+## 5. 环境与安装
+
+- 操作系统：Ubuntu 22.04；Python 3.10；CUDA 11.4；Conda 环境 `gan-anon`。
+- 依赖：`torch`、`soundfile`、`huggingface_hub`、`fastapi`、`uvicorn`（见 `algorithms/gan_speaker_anonymization/requirements.txt`）。
+- 计算：依赖 GPU 推理与本地权重（约 1.5 GB）。
+
+### 5.1 模型权重下载（百度网盘）
+
+模型权重、原始数据集与生成音频均不提交到 Git；完整权重单独托管在百度网盘：
+
+- 文件名：`speaker_anonymization_weights.tar`（约 **1.5 GB**）
+- 链接：<https://pan.baidu.com/s/154pdUqhrw06cujLc6IgvQQ>　提取码：`573g`
+- SHA256：`9252d9e6383cd23bb54fffff9d338d1887936c9792af07653b3582a0b512410`
+
+下载后解压到算法目录的 `models/`：
+
+```bash
+cd algorithms/gan_speaker_anonymization
+mkdir -p models
+tar -xf speaker_anonymization_weights.tar -C models
+```
+
+### 5.2 教师版：如何独立运行 / 复现（完整跑通指南）
+
+**场景 A｜只想看效果**：访问服务所在 GPU 服务器的 `/docs`（OpenAPI 交互页）或 `/health`。注意：该服务部署在华为云 GPU 机器上，**不是免部署的常驻在线服务**，服务器关机后需重新启动 Uvicorn 并再次验证健康检查。
+
+**场景 B｜在自己的 GPU 机器上独立运行 / 复现**
+
+前提：Linux + NVIDIA GPU + CUDA 11.4 + Conda + 可联网。
+
+第 0 步，取代码：
+```bash
+git clone https://github.com/zzy66-66/algorithm_research_frontend.git
+cd algorithm_research_frontend
+```
+
+第 1 步，准备权重（百度网盘，见 5.1），解压到 `algorithms/gan_speaker_anonymization/models/`。
+
+第 2 步，安装依赖并启动服务：
+```bash
+source /data/miniconda3/etc/profile.d/conda.sh
+conda activate gan-anon
+export HF_ENDPOINT=https://hf-mirror.com
+cd algorithms/gan_speaker_anonymization
+uvicorn api.app:app --host 0.0.0.0 --port 80
+```
+
+第 3 步，冒烟测试：
+```bash
+curl -sS http://127.0.0.1/health
+curl -X POST http://127.0.0.1/api/anonymize \
+  -F input_file=@input.wav -F parameters='{}'
+```
+
+**常见坑速查**
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| `/health` 的 `model_loaded` 为 false | 权重未解压到 `models/` 或模型仍在加载 | 确认权重路径，等待加载完成 |
+| 返回 503 `models are not loaded yet` | 服务刚启动尚未完成加载 | 稍后重试 |
+| 返回 400 `only .wav files are accepted` | 上传了非 wav 文件 | 转成 wav 再传 |
+| 返回 413 | 文件超过 100 MB | 压缩/切分音频 |
+| 前端 HTTPS 页面调用 HTTP 接口报错 | 浏览器混合内容策略 | 用 HTTP 页面访问或配置 HTTPS 反代 |
+
+## 6. 启动与运行
+
+1. 算法服务：`uvicorn api.app:app --host 0.0.0.0 --port 80`，原生提供 `GET /health`、`POST /api/anonymize`（form：`input_file`（或旧字段 `file`）+ `parameters` JSON → 返回 `artifacts`、`output_audio_url`、`result_json_url`）、`GET /outputs/{task_id}/output.wav`、`GET /outputs/{task_id}/result.json`。
+2. 前端：克隆本组 Fork 后执行 `npm install && npm run dev`，在「方法集合」中找到「GAN 语音说话人匿名化」。
+3. 第一次运行：使用样例 `input.wav`，`parameters` 留空（`{}`）。
+4. 结果：返回 JSON 的 `artifacts[0].url` 指向匿名化 WAV，可在页面预览与下载。
+5. **接口地址说明**：方法配置中的 `adapter.endpoint` 为服务本地地址 `http://127.0.0.1:80/api/anonymize`；当 GPU 服务器开机并提供公网/内网地址时，需将该 endpoint 替换为实际服务器访问地址。
+
+算法配置文件：[`public/methods/gan_speaker_anonymization.json`](public/methods/gan_speaker_anonymization.json)
+
+## 7. 样例与实际结果
+
+| 样例 | 输入链接 | 输出链接 | 参数 | 观察重点 |
+| --- | --- | --- | --- | --- |
+| 长句语音匿名化样例（LibriSpeech 长句片段） | [input.wav](public/samples/gan_speaker_anonymization/input.wav) | [output.wav](public/samples/gan_speaker_anonymization/output.wav) | `{}` | 输入/输出语音内容基本一致；输出可正常播放、采样率 48000 Hz；说话人音色明显变化；ASR 音素、WER 与说话人向量相似度和评测记录一致 |
+
+## 8. 验证与已知限制
+
+- 实际执行过的评测（小样本，9 条可辨样本、47 个参考词、累计编辑距离 10）：全局 WER **0.2128**，样本平均 WER **0.1995**，其中 5 条样本 WER 为 0；输入与匿名输出的说话人向量余弦相似度均值 **0.475859**，余弦距离约 **0.524141**。
+- 接口状态：`/health` 历史健康检查曾返回 `{"status":"ok","cuda_available":true,"model_loaded":true}`；**服务器重新开机后需重新启动 Uvicorn 并再次验证**。
+- 已知限制：依赖华为云 GPU 环境与本地权重，不是免部署即可访问的在线服务；服务器关机后服务不会自动恢复，关机后公网接口状态尚未重新验证；评测样本有限，WER 与说话人向量相似度不能完全代表自然度、隐私保护强度或正式说话人验证指标（非正式 EER/GVD/MOS）；未重新核验的扩展指标未写入本 README；当前接口主要用于单条 WAV 演示，批量任务通过评测脚本执行；若课程前端为 HTTPS 页面访问 HTTP 接口，可能受浏览器混合内容策略限制。
+
+## 9. 附加文档
+
+- [原始算法仓库](https://github.com/DigitalPhonetics/speaker-anonymization)
+- [算法代码与接口说明](algorithms/gan_speaker_anonymization/README.md)
+- [方法配置文件](public/methods/gan_speaker_anonymization.json)
+- [模型权重（百度网盘，提取码 573g）](https://pan.baidu.com/s/154pdUqhrw06cujLc6IgvQQ)
+- [本组 Fork 仓库与提交分支](https://github.com/zzy66-66/algorithm_research_frontend/tree/group_gan_speaker_anonymization)
