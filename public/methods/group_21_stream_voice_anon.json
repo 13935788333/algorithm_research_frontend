@@ -6,7 +6,7 @@
   "category": "主动防御",
   "summary": "把源说话人的语音转换为参考音色并施加可控随机化，降低说话人可识别性，用于语音隐私保护演示。",
   "description": "基于 Stream-Voice-Anon (Plus v0.2.0) 复现：以源音频 + 参考音频为输入，通过神经音频编解码器与语言模型做流式音色转换，并在说话人嵌入上做 alpha 加权的随机化噪声混合以实现匿名化。alpha 越小匿名化越强（alpha=1.0 为纯音色转换、无匿名化，0.0 近似随机噪声，明显拐点约 0.7）。说明：本方法降低源说话人可辨识度（SECS 相对降低），但不等于完全去身份，EER 未达随机天花板；效果受参考音频与 alpha 影响。论文：Stream-Voice-Anon: Enhancing Utility of Real-Time Speaker Anonymization via Neural Audio Codec and Language Models (arXiv:2601.13948)。",
-  "team": "第21组（刘思涵）",
+  "team": "A130（刘思涵）",
   "version": "0.1.0",
   "runtime": "GPU · CUDA（服务端推理）",
   "inputs": [
