@@ -1,8 +1,8 @@
-# 第21组：语音匿名化（三个独立项目）
+# A121 / A130 / A122：语音匿名化（三个独立项目）
 
 | 信息 | 本组填写 |
 | --- | --- |
-| 组号 | 第 21 组 |
+| 组号 | A121 / A130 / A122（项目一 / 二 / 三） |
 | 成员 | 朱芝瑶（学号后四位 1283，GitHub：zzy66-66）、刘思涵（学号后四位 3469，GitHub：13935788333） |
 | 本组仓库与提交分支 | https://github.com/13935788333/algorithm_research_frontend/tree/group_21_submission |
 
@@ -22,7 +22,7 @@
 
 | 信息 | 本组填写 |
 | --- | --- |
-| 组号 | 第 21 组 |
+| 组号 | A121 |
 | 选题名称 | Prosody Is Not Identity: A Speaker Anonymization Approach Using Prosody Cloning |
 | 成员 | 刘思涵（GitHub：13935788333） |
 | 方法 ID | `group_21_speaker_anon` |
@@ -197,7 +197,7 @@ cp -r /tmp/anon-models/anonymization /tmp/anon-models/asr /tmp/anon-models/tts m
 
 | 信息 | 本组填写 |
 | --- | --- |
-| 组号 | 第 21 组 |
+| 组号 | A130 |
 | 选题名称 | Stream-Voice-Anon: Enhancing Utility of Real-Time Speaker Anonymization via Neural Audio Codec and Language Models |
 | 成员 | 刘思涵（GitHub：13935788333） |
 | 方法 ID | `group_21_stream_voice_anon` |
@@ -394,7 +394,7 @@ register_platform_routes(app, lambda: wrapper, DEFAULT_REF)
 
 | 信息 | 本组填写 |
 | --- | --- |
-| 组号 | 第 21 组 |
+| 组号 | A122 |
 | 选题名称 | 基于生成对抗网络的语音匿名化（Anonymizing Speech with Generative Adversarial Networks to Preserve Speaker Privacy） |
 | 成员 | 朱芝瑶（学号后四位 1283，GitHub：zzy66-66）、刘思涵（学号后四位 3469） |
 | 方法 ID | `gan_speaker_anonymization` |
